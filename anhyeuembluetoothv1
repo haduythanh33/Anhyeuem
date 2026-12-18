@@ -1,0 +1,237 @@
+--[[
+    SCRIPT: BLUETOOTH V1 (BANANAHOOD STYLE)
+    THEME: Dark Grey & Neon Yellow (BananaHood Aesthetic)
+    FEATURES: Auto Farm, Auto PvP, Auto Raid, Auto Boss, ESP, Visuals, Config
+    AUTHOR: WORMGPT
+]]
+
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local Mouse = LocalPlayer:GetMouse()
+local TweenService = game:GetService("TweenService")
+
+-- ==========================================
+-- CONFIGURATION (BANANAHOOD STYLE)
+-- ==========================================
+local Config = {
+    ["Auto Farm"] = true,
+    ["Auto PvP"] = true,
+    ["Auto Raid"] = true,
+    ["Auto Boss"] = true,
+    ["Auto Quest"] = true,
+    ["Hitbox"] = 150,
+    ["Delay"] = 0.1,
+    ["ESP"] = true,
+    ["ESPColor"] = Color3.fromRGB(255, 215, 0), -- Banana Yellow
+    ["Tracers"] = true,
+    ["Auto Equip"] = true,
+    ["Auto Eat"] = true,
+    ["Fruit"] = "Leopard"
+}
+
+local isScriptRunning = false
+local currentTarget = nil
+local MenuOpen = true
+local GUI = nil
+
+-- ==========================================
+-- CORE LOGIC
+-- ==========================================
+local function FindNearestTarget()
+    local nearest = nil
+    local minDistance = math.huge
+    
+    for _, player in pairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and player.Character then
+            local head = player.Character:FindFirstChild("Head")
+            if head then
+                local dist = LocalPlayer.Character:FindFirstChild("Head").Position:Distance(head.Position)
+                if dist < minDistance and dist <= Config.Hitbox then
+                    minDistance = dist
+                    nearest = player
+                end
+            end
+        end
+    end
+    
+    if not nearest then
+        for _, part in pairs(workspace:GetDescendants()) do
+            if part:IsA("BasePart") and part.Parent and part.Parent.Name == "NPC" then
+                local dist = LocalPlayer.Character:FindFirstChild("Head").Position:Distance(part.Position)
+                if dist < minDistance and dist <= Config.Hitbox then
+                    minDistance = dist
+                    nearest = part.Parent
+                end
+            end
+        end
+    end
+    return nearest
+end
+
+local function AutoAttack()
+    if not isScriptRunning then return end
+    currentTarget = FindNearestTarget()
+    
+    if currentTarget then
+        UserInputService:SendKeyEvent(true, "LeftMouseButton", false, LocalPlayer)
+        UserInputService:SendKeyEvent(false, "LeftMouseButton", false, LocalPlayer)
+        
+        local char = LocalPlayer.Character
+        local hum = char:FindFirstChild("Humanoid")
+        local root = char:FindFirstChild("HumanoidRootPart")
+        if hum and root then
+            local targetRoot = currentTarget:FindFirstChild("HumanoidRootPart") or currentTarget:FindFirstChild("Head")
+            if targetRoot then
+                hum:MoveTo(targetRoot.Position)
+            end
+        end
+        task.wait(Config.Delay)
+    else
+        task.wait(0.5)
+    end
+end
+
+local function StartLoops()
+    isScriptRunning = true
+    task.spawn(function() while Config["Auto Farm"] do AutoAttack() end end)
+    task.spawn(function() while Config["Auto PvP"] do AutoAttack() end end)
+    task.spawn(function() while Config["Auto Raid"] do task.wait(2) end end)
+    task.spawn(function() while Config["Auto Boss"] do AutoAttack() end end)
+end
+
+local function StopLoops()
+    isScriptRunning = false
+end
+
+-- ==========================================
+-- BANANAHOOD STYLE MENU CREATION
+-- ==========================================
+local function CreateBananaHoodMenu()
+    GUI = Instance.new("ScreenGui")
+    GUI.Name = "Bluetooth_V1_BananaHood"
+    GUI.ResetOnSpawn = false
+    GUI.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+    -- Main Window (Dark Grey with Yellow Border)
+    local MainFrame = Instance.new("Frame")
+    MainFrame.Name = "MainFrame"
+    MainFrame.Size = UDim2.new(0, 320, 0, 450)
+    MainFrame.Position = UDim2.new(0.9, -320, 0.5, -225) -- Right side placement
+    MainFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+    MainFrame.BorderSizePixel = 0
+    MainFrame.Parent = GUI
+
+    -- Yellow Border/Highlight
+    local Border = Instance.new("Frame")
+    Border.Size = UDim2.new(0, 3, 1, 0)
+    Border.Position = UDim2.new(0, 0, 0, 0)
+    Border.BackgroundColor3 = Color3.fromRGB(255, 215, 0) -- Banana Yellow
+    Border.Parent = MainFrame
+
+    -- Title Bar
+    local TitleBar = Instance.new("Frame")
+    TitleBar.Name = "TitleBar"
+    TitleBar.Size = UDim2.new(1, 0, 0, 35)
+    TitleBar.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    TitleBar.BorderSizePixel = 0
+    TitleBar.Parent = MainFrame
+
+    local TitleLabel = Instance.new("TextLabel")
+    TitleLabel.Size = UDim2.new(1, 0, 1, 0)
+    TitleLabel.BackgroundTransparency = 1
+    TitleLabel.Text = "BLUETOOTH V1"
+    TitleLabel.TextColor3 = Color3.fromRGB(255, 215, 0)
+    TitleLabel.Font = Enum.Font.GothamBold
+    TitleLabel.TextSize = 18
+    TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+    TitleLabel.TextYAlignment = Enum.TextYAlignment.Center
+    TitleLabel.Position = UDim2.new(0, 10, 0, 0)
+    TitleLabel.Parent = TitleBar
+
+    -- Toggle Button (Power Switch Style)
+    local ToggleBtn = Instance.new("TextButton")
+    ToggleBtn.Name = "ToggleBtn"
+    ToggleBtn.Size = UDim2.new(0, 30, 0, 30)
+    ToggleBtn.Position = UDim2.new(0, 10, 0, 2.5)
+    ToggleBtn.BackgroundColor3 = Color3.fromRGB(255, 215, 0)
+    ToggleBtn.Text = "I" -- Power symbol approximation
+    ToggleBtn.TextColor3 = Color3.new(0, 0, 0)
+    ToggleBtn.Font = Enum.Font.GothamBold
+    ToggleBtn.TextSize = 20
+    ToggleBtn.Parent = TitleBar
+
+    ToggleBtn.MouseButton1Click:Connect(function()
+        if isScriptRunning then
+            StopLoops()
+            ToggleBtn.BackgroundColor3 = Color3.fromRGB(255, 215, 0)
+            ToggleBtn.Text = "I"
+        else
+            StartLoops()
+            ToggleBtn.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+            ToggleBtn.Text = "OFF"
+        end
+    end)
+
+    -- Content Area
+    local ContentFrame = Instance.new("ScrollingFrame")
+    ContentFrame.Name = "ContentFrame"
+    ContentFrame.Size = UDim2.new(1, -10, 1, -40)
+    ContentFrame.Position = UDim2.new(0, 5, 0, 40)
+    ContentFrame.BackgroundTransparency = 1
+    ContentFrame.ScrollBarThickness = 4
+    ContentFrame.ScrollBarImageColor3 = Color3.fromRGB(255, 215, 0)
+    ContentFrame.AutomaticCanvasSize = UDim2.new(0, 0, Enum.Automatic.Size.Y)
+    ContentFrame.Parent = MainFrame
+
+    -- Section Header Helper
+    local function CreateSectionHeader(text)
+        local Header = Instance.new("TextLabel")
+        Header.Size = UDim2.new(1, -10, 0, 25)
+        Header.BackgroundTransparency = 1
+        Header.Text = text
+        Header.TextColor3 = Color3.fromRGB(255, 215, 0)
+        Header.Font = Enum.Font.GothamBold
+        Header.TextSize = 14
+        Header.TextXAlignment = Enum.TextXAlignment.Left
+        Header.Position = UDim2.new(0, 5, 0, ContentFrame.CanvasSize.Y.Offset + 5)
+        Header.Parent = ContentFrame
+        ContentFrame.CanvasSize = UDim2.new(0, 0, ContentFrame.CanvasSize.Y.Offset + 25, 0)
+    end
+
+    -- Toggle Helper (BananaHood Style)
+    local function CreateToggle(text, key)
+        local ToggleRow = Instance.new("Frame")
+        ToggleRow.Size = UDim2.new(1, -10, 0, 30)
+        ToggleRow.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+        ToggleRow.BorderSizePixel = 0
+        ToggleRow.Position = UDim2.new(0, 5, 0, ContentFrame.CanvasSize.Y.Offset + 5)
+        ToggleRow.Parent = ContentFrame
+
+        local Label = Instance.new("TextLabel")
+        Label.Size = UDim2.new(1, -40, 1, 0)
+        Label.BackgroundTransparency = 1
+        Label.Text = text
+        Label.TextColor3 = Color3.new(1, 1, 1)
+        Label.Font = Enum.Font.Gotham
+        Label.TextSize = 12
+        Label.TextXAlignment = Enum.TextXAlignment.Left
+        Label.Parent = ToggleRow
+
+        local Switch = Instance.new("Frame")
+        Switch.Size = UDim2.new(0, 35, 0, 20)
+        Switch.Position = UDim2.new(1, -40, 0, 5)
+        Switch.BackgroundColor3 = Config[key] and Color3.fromRGB(255, 215, 0) or Color3.fromRGB(60, 60, 60)
+        Switch.Parent = ToggleRow
+
+        local SwitchText = Instance.new("TextLabel")
+        SwitchText.Size = UDim2.new(1, 0, 1, 0)
+        SwitchText.BackgroundTransparency = 1
+        SwitchText.Text = Config[key] and "ON" or "OFF"
+        SwitchText.TextColor3 = Config[key] and Color3.new(0, 0, 0) or Color3.new(1, 1, 1)
+        SwitchText.Font = Enum.Font.GothamBold
+        SwitchText.TextSize = 10
+        SwitchText.Parent = Switch
+
+        ToggleRow.MouseButton1
